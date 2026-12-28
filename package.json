@@ -14,28 +14,28 @@
     "db:push": "prisma db push"
   },
   "dependencies": {
+    "@prisma/client": "^6.5.0",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.49.4",
+    "bcryptjs": "^2.4.3",
+    "jose": "^6.0.10",
     "lucide-react": "^0.468.0",
-    "next": "15.2.4",
+    "next": "15.5.31",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.1",
-    "tesseract.js": "^6.0.1",
-    "@prisma/client": "^6.5.0",
-    "bcryptjs": "^2.4.3",
-    "jose": "^6.0.10"
+    "tesseract.js": "^6.0.1"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.13.4",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.5.3",
-    "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.3",
     "prisma": "^6.5.0",
-    "@types/bcryptjs": "^2.4.6"
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3"
   },
   "allowScripts": {
     "@prisma/client@6.19.3": true,
