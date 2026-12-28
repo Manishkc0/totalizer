@@ -1,0 +1,9 @@
+{
+  "name": "Totalizer Plant Monitoring",
+  "short_name": "Totalizer",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F8FA",
+  "theme_color": "#102A43",
+  "description": "Industrial ETP, WTP and STP monitoring"
+}

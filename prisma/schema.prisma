@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AppRole {
+  SUPER_ADMIN
+  INDUSTRY_ADMIN
+  OPERATOR
+}
+
+enum PlantType {
+  ETP
+  WTP
+  STP
+}
+
+enum ReadingStatus {
+  SUBMITTED
+  VERIFIED
+  NEEDS_REVIEW
+  CORRECTED
+}
+
+model Industry {
+  id            String       @id @default(cuid())
+  name          String
+  contactMobile String
+  companyEmail  String
+  clientCode    String       @unique
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  users         User[]
+  plants        Plant[]
+  readings      Reading[]
+  auditLogs     AuditLog[]
+  permissions   DownloadPermission[]
+}
+
+model User {
+  id                  String   @id @default(cuid())
+  industryId          String?
+  industry            Industry? @relation(fields: [industryId], references: [id], onDelete: Cascade)
+  name                String
+  email               String   @unique
+  passwordHash        String
+  role                AppRole  @default(OPERATOR)
+  mustChangePassword  Boolean  @default(true)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  readings            Reading[]
+  auditLogs           AuditLog[]
+  permissionsGranted  DownloadPermission[] @relation("PermissionGrantedBy")
+}
+
+model Plant {
+  id          String    @id @default(cuid())
+  industryId  String
+  industry    Industry  @relation(fields: [industryId], references: [id], onDelete: Cascade)
+  type        PlantType
+  name        String
+  isEnabled   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  meters      Meter[]
+  readings    Reading[]
+  alertRules  AlertRule[]
+  @@unique([industryId, type])
+  @@index([industryId])
+}
+
+model Meter {
+  id          String   @id @default(cuid())
+  plantId     String
+  plant       Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  key         String
+  name        String
+  unit        String   @default("KL")
+  sortOrder   Int      @default(0)
+  isEnabled   Boolean  @default(true)
+  readings    Reading[]
+  alertRule   AlertRule?
+  @@unique([plantId, key])
+  @@index([plantId])
+}
+
+model Reading {
+  id             String        @id @default(cuid())
+  industryId     String
+  industry       Industry      @relation(fields: [industryId], references: [id], onDelete: Cascade)
+  plantId        String
+  plant          Plant         @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  meterId        String
+  meter          Meter         @relation(fields: [meterId], references: [id])
+  operatorId     String
+  operator       User          @relation(fields: [operatorId], references: [id])
+  capturedAt     DateTime
+  receivedAt     DateTime      @default(now())
+  initialValue   Decimal       @db.Decimal(18, 3)
+  finalValue     Decimal       @db.Decimal(18, 3)
+  consumption    Decimal       @db.Decimal(18, 3)
+  averageValue   Decimal?      @db.Decimal(18, 3)
+  latitude       Float
+  longitude      Float
+  photoPath      String?
+  ocrRawText     String?
+  status         ReadingStatus @default(SUBMITTED)
+  offlineSync    Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  auditLogs      AuditLog[]
+  @@index([industryId, capturedAt(sort: Desc)])
+  @@index([plantId, meterId, capturedAt(sort: Desc)])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  industryId  String
+  industry    Industry @relation(fields: [industryId], references: [id], onDelete: Cascade)
+  readingId   String
+  reading     Reading  @relation(fields: [readingId], references: [id], onDelete: Cascade)
+  actorId     String
+  actor       User     @relation(fields: [actorId], references: [id])
+  action      String
+  fieldName   String
+  oldValue    String?
+  newValue    String?
+  reason      String?
+  createdAt   DateTime @default(now())
+  @@index([readingId, createdAt(sort: Desc)])
+}
+
+model DownloadPermission {
+  id          String   @id @default(cuid())
+  industryId  String
+  industry    Industry @relation(fields: [industryId], references: [id], onDelete: Cascade)
+  grantedById String
+  grantedBy   User     @relation("PermissionGrantedBy", fields: [grantedById], references: [id])
+  startsOn    DateTime @db.Date
+  endsOn      DateTime @db.Date
+  formats     String[] @default(["pdf"])
+  createdAt   DateTime @default(now())
+  @@index([industryId, startsOn, endsOn])
+}
+
+model AlertRule {
+  id        String   @id @default(cuid())
+  plantId   String
+  plant     Plant    @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  meterId   String   @unique
+  meter     Meter    @relation(fields: [meterId], references: [id], onDelete: Cascade)
+  dueTime   String
+  timezone  String   @default("Asia/Kolkata")
+  enabled   Boolean  @default(true)
+}
